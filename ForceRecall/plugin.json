@@ -1,0 +1,9 @@
+{
+  "name": "Recall", "manufacturer": "TROLLfx", "version": "0.1.1",
+  "format": "vst2", "kind": "effect", "category": "Effect", "uid": "TRc1",
+  "numInputs": 2, "numOutputs": 2, "shortName": "Recall",
+  "knobs": [{"parameter": 1, "label": "Bars"}, {"parameter": 2, "label": "Hold"}, {"parameter": 3, "label": "Loop"}],
+  "shiftKnobs": [{"parameter": 0, "label": "Direct"}],
+  "file32": "VST/recall-arm32.so", "file64": "VST/recall-arm64.so",
+  "description": "Retrospective stereo capture with host-clocked playback."
+}

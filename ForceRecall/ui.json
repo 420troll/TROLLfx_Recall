@@ -1,0 +1,11 @@
+{
+  "kit": "cyan",
+  "pages": [
+    {"name": "RECALL", "controls": [
+      {"param": "Direct", "widget": "knob"},
+      {"param": "Bars", "widget": "knob", "overlay": "menu"},
+      {"param": "Hold", "widget": "switch"},
+      {"param": "Loop", "widget": "knob"}
+    ]}
+  ]
+}

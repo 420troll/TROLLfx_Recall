@@ -1,5 +1,7 @@
 # TROLLfx RECALL
 
+**Force development** — [Clocked stereo insert, build instructions and PC ↔ Force Link test](ForceRecall/README.md). This experimental insert holds one loop. The PC exchange bench below handles file transfer separately.
+
 Retrospective stereo looper and loop exchange for live jams. First target is Akai Force, followed by standalone MPC.
 
 ## Start here on Windows
