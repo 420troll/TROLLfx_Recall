@@ -70,3 +70,26 @@ class Tests(unittest.TestCase):
         for name in ("../temp", "a;id", "", "room/sub"):
             with self.assertRaises(ValueError):
                 ex.Force("akai-force", name)
+
+    def test_retrospective(self):
+        import struct
+        bpm, rate = 103, 48000
+        def boundary(i):
+            return round(i * rate * 240 / bpm)
+        with wave.open(str(self.src), "wb") as w:
+            w.setparams((2, 2, rate, 0, "NONE", ""))
+            for bar in range(7):
+                w.writeframesraw(struct.pack("<hh", bar, -bar) * (boundary(bar+1)-boundary(bar)))
+            w.writeframesraw(bytes(4000))
+        for back in (0, 1, 3):
+            data, start = ex.recent(self.src, bpm, 4, back)
+            self.assertEqual(start, boundary(3-back))
+            with wave.open(io.BytesIO(data)) as w:
+                self.assertEqual(w.readframes(1), struct.pack("<hh", 3-back, back-3))
+                self.assertEqual(w.getnframes(), boundary(7-back)-start)
+        with self.assertRaises(ValueError):
+            ex.recent(self.src, bpm, 8)
+        room = ex.Folder(self.path)
+        meta = ex.drop(room, 2, self.src, bpm, 4, "PC", back=1)
+        self.assertEqual(meta["first_frame"], boundary(2))
+        ex.grab(room, 2, self.path / "extracted.wav")

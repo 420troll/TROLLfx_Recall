@@ -1,0 +1,6 @@
+__pycache__/
+*.wav
+*.WAV
+*.exe
+/build/
+/bench/

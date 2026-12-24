@@ -2,6 +2,28 @@
 
 Retrospective stereo looper and loop exchange for live jams. First target is Akai Force, followed by standalone MPC.
 
+## Start here on Windows
+
+Use Python 3.10+ with Tk and the Windows OpenSSH client. No pip packages needed.
+
+```powershell
+git clone https://github.com/420troll/TROLLfx_Recall.git
+cd TROLLfx_Recall
+py bench.py
+```
+
+1. Use the existing trusted SSH alias for your Force. **Probe** checks SSD250g, sends a silent WAV and verifies the returned bytes. A missing mount or unrecognized host key stops the test.
+2. **Refresh** reads the eight published slots. Select one and click **Drop** to choose your own stereo PCM16 WAV. Match the recording tempo and set 1, 2, 4 or 8 bars. Every drop reserves a new slot. Use another room for a fresh bank.
+3. With **Extract complete bars** enabled, the recording must start on beat one in 4/4. **Bars back** 0 takes the last completed bars and skips any partial tail. Set 1 to skip one more bar. No tempo detection or stretching is applied. Uncheck extraction to transfer an already trimmed loop byte-for-byte.
+4. Load the WAV manually on the Force. **Grab** copies a published loop to a new PC filename. **Collect** retrieves a Force export named send-N.wav as described below. Check BPM and length for Collect.
+5. For a PC-only test, the command below extracts four complete bars from a longer recording into a local folder. Add `--force akai-force` before `drop` to use the Force instead.
+
+```powershell
+py exchange.py drop bench 2 jam.wav --bpm 103 --bars 4 --back 0 --by PC
+```
+
+This is a transfer and editing bench. The live Force insert, remote launch and clock sync remain future work.
+
 ## Developer prototype 0.1
 
 The portable C++17 reference engine captures the last 1, 2, 4 or 8 completed bars into eight independent slots. Frame zero must coincide with a downbeat. Supply 4/4 material at a fixed tempo and sample rate. A grab is an independent copy. A drop needs an empty, unlocked slot and matching timing. Playback follows the shared frame position, including after mute or undo.

@@ -106,12 +106,46 @@ class Force:
         print("PASS • silent stereo WAV returned byte-for-byte •", len(data), "bytes")
 
 
-def drop(room, slot, path, bpm, bars, by):
-    with Path(path).open("rb") as f:
-        data = f.read(LIMIT + 1)
+def recent(path, bpm, bars, back=0):
+    """Read just the chosen region, even for a long PC jam. Frame 0 is beat 1."""
+    if not 40 <= bpm <= 300 or bars not in (1, 2, 4, 8) or back < 0:
+        raise ValueError("Invalid tempo, length or bars back")
+    with wave.open(str(path), "rb") as source:
+        rate = source.getframerate()
+        if not 8000 <= rate <= 96000 or source.getnchannels() != 2 or source.getsampwidth() != 2:
+            raise ValueError("Use stereo PCM16 WAV at 8–96 kHz")
+        def boundary(bar):
+            return (bar * rate * 240 + bpm // 2) // bpm
+        n = source.getnframes()
+        done = n * bpm // (rate * 240)
+        if boundary(done + 1) <= n:
+            done += 1
+        last = done - back
+        if last < bars:
+            raise ValueError("Not enough complete bars in the source")
+        first, stop = boundary(last - bars), boundary(last)
+        source.setpos(first)
+        pcm = source.readframes(stop - first)
+        if len(pcm) != 4 * (stop - first):
+            raise ValueError("Truncated source")
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setparams((2, 2, rate, 0, "NONE", ""))
+        w.writeframes(pcm)
+    return buf.getvalue(), first
+
+
+def drop(room, slot, path, bpm, bars, by, back=None):
+    selection = {}
+    if back is None:
+        with Path(path).open("rb") as f:
+            data = f.read(LIMIT + 1)
+    else:
+        data, first = recent(path, bpm, bars, back)
+        selection = dict(first_frame=first, bars_back=back)
     if len(data) > LIMIT or not 1 <= len(by.strip()) <= 64:
         raise ValueError("Use a file up to 32 MiB and a 1–64 character contributor")
-    meta = dict(inspect_wav(data, bpm, bars), contributor=by, version=1, slot=slot)
+    meta = dict(inspect_wav(data, bpm, bars), contributor=by, version=1, slot=slot, **selection)
     room.publish(slot_name(slot), data, json.dumps(meta).encode())
     return meta
 
@@ -169,6 +203,7 @@ def main():
             p.add_argument("--bars", type=int, required=True)
         if action == "drop":
             p.add_argument("--by", required=True)
+            p.add_argument("--back", type=int, help="Extract from a longer take, skipping N completed bars")
     a = parser.parse_args()
     room = Force(a.force, a.room) if a.force else Folder(a.room)
     if a.action == "probe":
@@ -181,7 +216,7 @@ def main():
         for i in range(1, 9):
             print(i, json.dumps(metadata(room, i) or "available or pending"))
     elif a.action == "drop":
-        print(json.dumps(drop(room, a.slot, a.wav, a.bpm, a.bars, a.by)))
+        print(json.dumps(drop(room, a.slot, a.wav, a.bpm, a.bars, a.by, a.back)))
     else:
         print(json.dumps(grab(room, a.slot, a.wav)))
 
