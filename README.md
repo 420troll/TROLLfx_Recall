@@ -16,7 +16,7 @@ python3 -m unittest -v
 
 ## Exchange
 
-Use a trusted shared folder mounted on two computers or a Pi. Each musician publishes a copy into an empty numbered slot. Others can grab a local copy without touching the original. The share must support atomic hard links. Use a new folder per take.
+Use a trusted shared folder mounted on two computers or a Pi. Each musician publishes a copy into an empty numbered slot. Others can grab a local copy without touching the original. The share must support exclusive directory creation. Use a new folder per take.
 
 ```sh
 python3 exchange.py drop /mnt/jam 3 take.wav --bpm 103 --bars 4 --by Troll
@@ -29,3 +29,27 @@ Use stereo PCM16 WAVs trimmed to whole bars. The bridge is a separate desktop pr
 ## Next hardware milestone
 
 Validate host tempo, bar position, transport jumps and background processing using the inMusic SDK. Move snapshot copying and file access off the render thread before integrating the reference engine. Add seam fades, a native control page, WAV import/export and opt-in incoming offers. Verify on Force before building for other hardware. This repository has no installable plugin yet.
+
+## Windows PC ↔ Akai Force bench test
+
+Use your existing verified OpenSSH alias `akai-force` on Windows with noninteractive authentication. The Force must already have SSH available and SSD250g mounted at `/media/SSD250g`. No SD card, Pi, Python on the Force or plugin installation needed. The tool checks the mount and refuses fallback storage. It never changes receiver, SSH or firmware settings.
+
+```powershell
+py exchange.py --force akai-force probe bench
+py exchange.py --force akai-force drop bench 3 take.wav --bpm 103 --bars 4 --by PC
+py exchange.py --force akai-force list bench
+py exchange.py --force akai-force grab bench 3 returned.wav
+Get-FileHash take.wav,returned.wav
+```
+
+Probe writes one second of digital silence, reads it back, compares every byte and removes its temporary file. It leaves the room folder. Use your own audio for drop. Browse SSD250g → TROLLfx_Recall → bench → slot-3 → loop.wav on Force and load it manually. Check duration, stereo image and alignment at the same tempo. The returned file should have the same hash.
+
+To send an original take back, save a stereo PCM16 WAV from the Force into the room folder as **send-4.wav**, finish saving, then run
+
+```powershell
+py exchange.py --force akai-force collect bench 4 from-force.wav --bpm 103 --bars 4
+```
+
+Collect verifies duration and format. It preserves the source and refuses to overwrite a local file. It does not occupy a slot. Match the number in send-N.wav to the collect argument (1–8).
+
+Slots use exclusive directory creation. Interrupted uploads can leave a reserved directory without ready.json. Start a fresh room instead of overwriting it. SHA-256 detects transfer corruption. Use trusted shares and peers only. File transfers do not launch clips, synchronize clocks or control the Force UI.
